@@ -1,0 +1,287 @@
+[index.html](https://github.com/user-attachments/files/36284474/index.html)
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Карта дня</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:#060b24}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% 0,#2b4aa8 0,#112257 40%,#060b24 100%) fixed;color:#eef1ff;font-family:Georgia,"Times New Roman",serif;text-align:center;overflow-x:hidden}
+#sky,#deco{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#sky i{position:absolute;border-radius:50%;background:#fff;animation:tw 3s infinite alternate}
+@keyframes tw{from{opacity:.15}to{opacity:.9}}
+#deco .back{position:absolute;width:84px;opacity:.28;animation:fl 7s ease-in-out infinite alternate}
+@keyframes fl{from{translate:0 -10px}to{translate:0 14px}}
+main{position:relative;min-height:100vh;min-height:var(--tg-viewport-stable-height,100vh);display:flex;flex-direction:column;align-items:center;padding:28px 18px calc(16px + env(safe-area-inset-bottom))}
+h1{font-size:40px;font-weight:400;letter-spacing:2px;color:#f4dc9a;text-shadow:0 0 18px #6f8cff}
+.sub{margin-top:10px;font-size:16px;line-height:1.5;color:#c6d0ff;max-width:300px}
+.screen{display:none;width:100%;max-width:420px;flex-direction:column;align-items:center}
+.screen.on{display:flex;animation:in .6s}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+.back{display:block;aspect-ratio:3/5;border-radius:10px}
+.fan{position:relative;width:100%;height:290px;margin-top:40px}
+.fan button{position:absolute;left:50%;top:40px;width:96px;margin-left:-48px;border:0;background:none;cursor:pointer;transform-origin:50% 190%;transform:rotate(var(--r));transition:transform .25s;filter:drop-shadow(0 6px 10px #0009)}
+.fan button:active{transform:rotate(var(--r)) translateY(-24px)}
+.hint{color:#aebcff;font-style:italic}
+.orb{position:relative;margin-top:50px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,#9db4ff 0,#3b58c4 35%,#0000 70%);animation:pulse 1.6s ease-in-out infinite}
+.orb::after{content:"✦";position:absolute;inset:0;display:grid;place-items:center;font-size:52px;color:#f4dc9a;animation:spin 6s linear infinite}
+@keyframes pulse{50%{transform:scale(1.14)}}
+@keyframes spin{to{rotate:360deg}}
+.focus{margin-top:30px;font-size:24px;color:#f4dc9a}
+.card{width:min(62vw,240px);aspect-ratio:4/7;margin-top:24px;perspective:900px}
+.inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 1.1s}
+.inner.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:12px;overflow:hidden;box-shadow:0 0 30px #6f8cff88}
+.face .back{width:100%;height:100%}
+.front{transform:rotateY(180deg);background:#f3e9cf;color:#1b2455;display:flex;align-items:center;justify-content:center;padding:6px}
+.front img{width:100%;height:100%;object-fit:contain}
+.fallback{font-size:20px;padding:12px}
+.fallback button{display:block;margin:14px auto 0;padding:8px 14px;font:inherit;font-size:14px;border-radius:8px;border:1px solid #1b2455;background:none}
+h2{margin-top:20px;font-weight:400;font-size:26px;color:#f4dc9a}
+.box{margin-top:14px;width:100%;padding:16px;border:1px solid #f4dc9a55;border-radius:16px;background:#0b1546cc;line-height:1.55;font-size:16px;text-align:left}
+.box b{color:#f4dc9a;font-weight:400}
+.box p+p{margin-top:10px}
+.timer{margin-top:16px;font-size:14px;color:#aebcff}
+footer{margin-top:auto;padding-top:24px;font-size:13px;letter-spacing:.5px;color:#f4dc9acc}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="cb" viewBox="0 0 60 100">
+  <rect width="60" height="100" rx="6" fill="#14286b"/>
+  <rect x="3" y="3" width="54" height="94" rx="4" fill="none" stroke="#e8c874" stroke-width="1.2"/>
+  <rect x="6" y="6" width="48" height="88" rx="3" fill="none" stroke="#e8c874" stroke-width=".4"/>
+  <circle cx="30" cy="50" r="19" fill="none" stroke="#e8c874" stroke-width=".8"/>
+  <path d="M30 24L34 46L52 50L34 54L30 76L26 54L8 50L26 46Z" fill="#e8c874" opacity=".85"/>
+  <circle cx="30" cy="50" r="6" fill="#14286b" stroke="#e8c874"/>
+  <path d="M34 11a6 6 0 1 0 0 10a5 5 0 1 1 0-10M34 79a6 6 0 1 0 0 10a5 5 0 1 1 0-10" fill="#e8c874"/>
+ </symbol>
+</svg>
+<div id="sky"></div>
+<div id="deco"></div>
+<main>
+ <h1>Карта дня</h1>
+ <p class="sub">Тягни карту - дізнаєшся енергію сьогодення</p>
+
+ <section class="screen" id="load"><p class="timer">Колода прокидається…</p></section>
+
+ <section class="screen" id="pick">
+  <div class="fan" id="fan"></div>
+  <p class="hint">Обери карту, яка тебе кличе</p>
+ </section>
+
+ <section class="screen" id="wait">
+  <div class="orb"></div>
+  <p class="focus">Зосередься на собі</p>
+ </section>
+
+ <section class="screen" id="result">
+  <div class="card"><div class="inner" id="inner">
+   <div class="face"><svg class="back" viewBox="0 0 60 100" preserveAspectRatio="none"><use href="#cb"/></svg></div>
+   <div class="face front" id="front"></div>
+  </div></div>
+  <h2 id="name"></h2>
+  <div class="box"><p><b>Енергія дня:</b> <span id="energy"></span></p><p><b>Порада:</b> <span id="advice"></span></p></div>
+  <p class="timer" id="timer"></p>
+ </section>
+
+ <footer>особисті розклади - @torimwr</footer>
+</main>
+
+<script>
+// Назва | Енергія | Порада
+const DATA = `
+Блазень|Легкість і новий початок. День відкриває двері туди, де ти ще не була й не був.|Зроби маленький крок без гарантій.
+Маг|У тебе є все потрібне, щоб задумане стало реальним.|Почни з дії, а не з очікування.
+Верховна Жриця|Тиша, інтуїція та знання, що приходить зсередини.|Прислухайся до першого відчуття.
+Імператриця|Достаток, ніжність, краса і творча родючість.|Подбай про себе та про те, що вирощуєш.
+Імператор|Порядок, опора й упевнене керування своїм життям.|Визнач правила та тримайся їх.
+Ієрофант|Мудрість, традиції та цінна підказка від досвідченої людини.|Звернись до того, кому довіряєш.
+Закохані|Вибір серцем, близькість і гармонія у стосунках.|Обирай те, що відповідає твоїм цінностям.
+Колісниця|Рух уперед, воля та перемога над сумнівами.|Тримай курс і не розпорошуйся.
+Сила|М'яка внутрішня міць, терпіння та сміливість.|Дій лагідно там, де хочеться тиснути.
+Відлюдник|Пошук відповідей у собі та спокійне усамітнення.|Знайди годину тиші лише для себе.
+Колесо Фортуни|Поворот подій, шанс і зміна циклу.|Будь гнучкою чи гнучким: лови нагоду.
+Справедливість|Чесність, рівновага та наслідки власних рішень.|Зваж факти, перш ніж відповідати.
+Повішений|Пауза, що дозволяє побачити все під іншим кутом.|Не квапся, відпусти контроль.
+Смерть|Завершення старого етапу та звільнення місця для нового.|Відпусти те, що вже віджило.
+Помірність|Баланс, зцілення і спокійний плин.|Обери золоту середину.
+Диявол|Спокуси, прив'язаності та звички, що тримають міцніше, ніж здається.|Чесно запитай себе, що тебе сковує.
+Вежа|Несподівана правда, яка руйнує хитке.|Не тримайся за те, що падає: будуй на міцному.
+Зірка|Надія, натхнення і відновлення сил.|Дозволь собі мріяти та вірити.
+Місяць|Туман, емоції, сни та неочевидне.|Перевіряй здогадки, не лякай себе уявним.
+Сонце|Радість, ясність і тепло. Світлий день для тебе.|Ділися радістю та будь на видноті.
+Суд|Пробудження, поклик і важливе усвідомлення.|Відгукнися на те, що давно кличе.
+Світ|Цілісність, успішне завершення та нові горизонти.|Відзнач свій шлях і подякуй собі.
+Туз Жезлів|Іскра натхнення та бажання почати нове.|Запали цю іскру дією вже сьогодні.
+Двійка Жезлів|Планування та погляд за звичні межі.|Обери напрямок і склади план.
+Трійка Жезлів|Перші результати й розширення можливостей.|Дивись далі та чекай добрих новин.
+Четвірка Жезлів|Свято, затишок і радість у колі своїх.|Відсвяткуй навіть невелику перемогу.
+П'ятірка Жезлів|Суперництво, суперечки та шум думок.|Не кожну битву варто приймати.
+Шістка Жезлів|Визнання, успіх і заслужена похвала.|Прийми увагу без сорому.
+Сімка Жезлів|Захист своєї позиції та стійкість.|Стій на своєму спокійно й твердо.
+Вісімка Жезлів|Швидкі події, повідомлення та рух.|Відповідай вчасно, але не поспіхом.
+Дев'ятка Жезлів|Втома, але й сила дійти до кінця.|Бережи межі та зроби перепочинок.
+Десятка Жезлів|Забагато обов'язків на твоїх плечах.|Поділися ношею або відклади зайве.
+Паж Жезлів|Цікавість, свіжа ідея та приємна звістка.|Спробуй щось із дитячим запалом.
+Лицар Жезлів|Пристрасть, пригода та рішучий рух.|Дій сміливо, але дивись під ноги.
+Королева Жезлів|Харизма, впевненість і яскраве тепло.|Проявися так, як тобі природно.
+Король Жезлів|Лідерство, бачення та велика енергія.|Візьми ініціативу у свої руки.
+Туз Кубків|Нове почуття, натхнення та відкрите серце.|Дозволь собі приймати любов.
+Двійка Кубків|Взаємність, порозуміння та приємна зустріч.|Зроби крок назустріч.
+Трійка Кубків|Дружба, веселощі та спільна радість.|Зв'яжися з тими, з ким тобі легко.
+Четвірка Кубків|Апатія чи роздуми, коли нову нагоду легко не помітити.|Озирнися: пропозиція вже поруч.
+П'ятірка Кубків|Жаль про втрачене, хоча не все зникло.|Поглянь на те, що в тебе залишилося.
+Шістка Кубків|Спогади, щирість і тепло з минулого.|Напиши людині, яку згадуєш з усмішкою.
+Сімка Кубків|Багато варіантів, мрій та ілюзій.|Відрізни бажане від реального.
+Вісімка Кубків|Відхід від того, що більше не наповнює.|Шукай глибшого, навіть якщо це незвично.
+Дев'ятка Кубків|Задоволення та здійснення бажання.|Насолодися тим, що вже маєш.
+Десятка Кубків|Емоційна повнота, родинне тепло і мир.|Проведи час із близькими.
+Паж Кубків|Ніжна звістка, творчість і маленьке диво.|Будь відкритою чи відкритим до несподіванок.
+Лицар Кубків|Романтика, запрошення та порух душі.|Скажи про почуття красиво й чесно.
+Королева Кубків|Співчуття, чутливість та глибока інтуїція.|Слухай серце, але не забирай чужий біль.
+Король Кубків|Емоційна зрілість і спокійна мудрість.|Відповідай з теплом і самовладанням.
+Туз Мечів|Ясність, прорив і чітка думка.|Назви речі своїми іменами.
+Двійка Мечів|Вагання та рішення, яке відкладається.|Подивись правді в очі й обери.
+Трійка Мечів|Болісна правда або образа, що просить уваги.|Дозволь собі прожити почуття й попроси підтримки.
+Четвірка Мечів|Відпочинок і відновлення.|Зупинися та виспись: це теж справа.
+П'ятірка Мечів|Конфлікт, у якому перемога може коштувати надто дорого.|Подумай, чи варто доводити свою правоту.
+Шістка Мечів|Перехід до спокійніших вод.|Рухайся далі й не тягни зайвий багаж.
+Сімка Мечів|Хитрощі, стратегія та щось приховане.|Будь уважною чи уважним і чесними із собою.
+Вісімка Мечів|Відчуття глухого кута, створене переважно думками.|Знайди один доступний крок.
+Дев'ятка Мечів|Тривоги та нічні переживання.|Поділися хвилюванням із близькою людиною.
+Десятка Мечів|Кінець важкого етапу: найгірше позаду.|Постав крапку й дай собі відновитися.
+Паж Мечів|Допитливість, спостережливість і новини.|Спочатку запитай, а потім роби висновки.
+Лицар Мечів|Стрімкість, прямота та напір.|Не руби з плеча.
+Королева Мечів|Проникливість, незалежність і чіткі межі.|Говори прямо, але з повагою.
+Король Мечів|Логіка, авторитет і справедливе рішення.|Спирайся на факти.
+Туз Пентаклів|Нова матеріальна можливість і міцне зерно майбутнього.|Прийми шанс та посій його.
+Двійка Пентаклів|Жонглювання справами та пошук рівноваги.|Розстав пріоритети.
+Трійка Пентаклів|Команда, майстерність і визнання праці.|Попроси або запропонуй допомогу.
+Четвірка Пентаклів|Бажання зберегти й контролювати.|Бережи, але не стискай надто міцно.
+П'ятірка Пентаклів|Відчуття нестачі чи самотності, хоч допомога поруч.|Не соромся постукати у відчинені двері.
+Шістка Пентаклів|Щедрість, обмін і підтримка.|Давай і приймай порівну.
+Сімка Пентаклів|Терпіння: плоди ще дозрівають.|Оціни зроблене та не кидай на півдорозі.
+Вісімка Пентаклів|Старанність, навчання і відточування навичок.|Приділи увагу деталям.
+Дев'ятка Пентаклів|Самодостатність, комфорт і заслужені плоди.|Потіш себе без почуття провини.
+Десятка Пентаклів|Стабільність, рід, дім і довготривалий достаток.|Вклади час у те, що триватиме.
+Паж Пентаклів|Практична ідея, навчання та добра звістка.|Зроби перший скромний крок до мети.
+Лицар Пентаклів|Надійність, послідовність і спокійний темп.|Роби повільно, зате до кінця.
+Королева Пентаклів|Турбота, затишок і практична мудрість.|Подбай про тіло та свій простір.
+Король Пентаклів|Добробут, впевненість і вміння керувати ресурсами.|Ухвалюй зважені рішення.
+`.trim().split("\n").map(l => l.split("|"));
+
+// Оригінальні малюнки Памели Колман Сміт (колода Райдера–Вейта, 1909), Wikimedia Commons
+const MAJ = "Fool Magician High_Priestess Empress Emperor Hierophant Lovers Chariot Strength Hermit Wheel_of_Fortune Justice Hanged_Man Death Temperance Devil Tower Star Moon Sun Judgement World".split(" ");
+const SUITS = ["Wands","Cups","Swords","Pents"];
+const two = n => String(n).padStart(2,"0");
+function imgUrl(i){
+  const file = i < 22 ? `RWS_Tarot_${two(i)}_${MAJ[i]}.jpg`
+    : `${SUITS[Math.floor((i-22)/14)]}${two((i-22)%14+1)}.jpg`;
+  return `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=500`;
+}
+
+const DAY = 864e5, KEY = "tarot_day_v1";
+const tg = window.Telegram && window.Telegram.WebApp;
+const $ = id => document.getElementById(id);
+const cloud = tg && tg.initData && tg.isVersionAtLeast("6.9") ? tg.CloudStorage : null;
+const localKey = KEY + "_" + (tg?.initDataUnsafe?.user?.id || "guest");
+// Час запуску від Telegram не залежить від годинника телефону
+const auth = tg?.initDataUnsafe?.auth_date;
+const now = () => auth ? auth*1000 + performance.now() : Date.now();
+
+if (tg){ tg.ready(); tg.expand(); try{ tg.setHeaderColor("#112257"); tg.setBackgroundColor("#060b24"); }catch(e){} }
+
+const parse = s => { try{ const v = JSON.parse(s); return v && DATA[v.i] && v.t ? v : null; }catch(e){ return null; } };
+function readLocal(){ try{ return parse(localStorage.getItem(localKey)); }catch(e){ return null; } }
+function readCloud(){
+  return new Promise(res => {
+    if (!cloud) return res(null);
+    setTimeout(() => res(null), 3000);
+    cloud.getItem(KEY, (err, v) => res(err ? null : parse(v)));
+  });
+}
+async function lastDraw(){
+  const found = [readLocal(), await readCloud()].filter(v => v && now() - v.t < DAY);
+  return found.sort((a,b) => b.t - a.t)[0] || null;
+}
+function save(v){
+  const s = JSON.stringify(v);
+  try{ localStorage.setItem(localKey, s); }catch(e){}
+  if (cloud) cloud.setItem(KEY, s);
+}
+
+function randomCard(){
+  const max = Math.floor(2**32 / DATA.length) * DATA.length, a = new Uint32Array(1);
+  do crypto.getRandomValues(a); while (a[0] >= max);
+  return a[0] % DATA.length;
+}
+
+function show(id){ document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); window.scrollTo(0,0); }
+
+function loadImage(i){
+  const front = $("front"), img = new Image();
+  const fallback = () => {
+    front.innerHTML = `<div class="fallback">✦<br>${DATA[i][0]}<button>Завантажити малюнок</button></div>`;
+    front.querySelector("button").onclick = () => loadImage(i);
+  };
+  img.alt = DATA[i][0];
+  img.onerror = fallback;
+  front.replaceChildren(img);
+  img.src = imgUrl(i);
+}
+
+let ticking;
+function reveal(v, animate){
+  const [name, energy, advice] = DATA[v.i];
+  $("name").textContent = name;
+  $("energy").textContent = energy;
+  $("advice").textContent = advice;
+  $("inner").classList.toggle("flip", !animate);
+  show("result");
+  if (animate) setTimeout(() => { $("inner").classList.add("flip"); tg?.HapticFeedback?.notificationOccurred("success"); }, 350);
+  clearInterval(ticking);
+  const tick = () => {
+    const left = v.t + DAY - now();
+    if (left <= 0){ clearInterval(ticking); show("pick"); return; }
+    const s = Math.ceil(left/1000);
+    $("timer").textContent = `Наступна карта через ${two(Math.floor(s/3600))}:${two(Math.floor(s%3600/60))}:${two(s%60)}`;
+  };
+  tick(); ticking = setInterval(tick, 1000);
+}
+
+let busy = false;
+async function draw(){
+  if (busy) return; busy = true;
+  tg?.HapticFeedback?.impactOccurred("medium");
+  show("wait");
+  let v = await lastDraw();   // раптом карту вже витягнуто на іншому пристрої
+  if (!v){ v = { i: randomCard(), t: Math.floor(now()) }; save(v); }
+  loadImage(v.i);
+  setTimeout(() => { busy = false; reveal(v, true); }, 3500);
+}
+
+for (let k = -3; k <= 3; k++){
+  const b = document.createElement("button");
+  b.style.setProperty("--r", k*9 + "deg");
+  b.setAttribute("aria-label", "Витягнути карту");
+  b.innerHTML = '<svg class="back" viewBox="0 0 60 100"><use href="#cb"/></svg>';
+  b.onclick = draw;
+  $("fan").appendChild(b);
+}
+for (let k = 0; k < 70; k++){
+  const s = document.createElement("i"), size = Math.random()*2 + 1;
+  s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;width:${size}px;height:${size}px;animation-delay:${-Math.random()*6}s`;
+  $("sky").appendChild(s);
+}
+[[-4,4,-22],[80,13,18],[-7,48,14],[82,56,-16],[2,80,-10],[74,83,22]].forEach(([x,y,r],k) =>
+  $("deco").insertAdjacentHTML("beforeend", `<svg class="back" viewBox="0 0 60 100" style="left:${x}%;top:${y}%;rotate:${r}deg;animation-delay:${-k}s"><use href="#cb"/></svg>`));
+
+show("load");
+lastDraw().then(v => v ? (loadImage(v.i), reveal(v, false)) : show("pick"));
+</script>
+</body>
+</html>
